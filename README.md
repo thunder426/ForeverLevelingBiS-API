@@ -167,13 +167,13 @@ Most weights are per point of the stat.
 | `atkpwr`, `rgdatkpwr`, `feratkpwr` | attack power, ranged attack power, feral attack power |
 | `splpwr`, `spldmg`, `splheal` | spell power, spell damage, healing power |
 | `arcsplpwr`, `firsplpwr`, `frosplpwr`, `holsplpwr`, `natsplpwr`, `shasplpwr` | spell power of one school |
-| `exprtng`, `splpen`, `defrtng` | expertise, spell penetration, defense |
+| `splpen`, `defrtng` | spell penetration, defense |
 | `block`, `armor`, `armorbonus` | block value, base armor, bonus armor |
 | `manargn`, `healthrgn` | mana and health per 5 seconds |
 | `dps`, `ohDps`, `rangedDps` | per point of weapon DPS: main hand, off hand, ranged |
 | `speed`, `ohSpeed`, `rangedSpeed` | per 0.1 s that the weapon is slower than the reference speed |
 | `speedRef`, `ohSpeedRef`, `rangedSpeedRef` | the reference speeds, in seconds; when missing: two-handers 3.3, ranged 2.8, others 2.4 |
-| `critPct`, `hitPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings |
+| `critPct`, `hitPct`, `expPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings. `expPct` is expertise (1% less dodged and parried); until 1.3.1 it was `exprtng`, per point of rating |
 
 A weapon's DPS and speed score together never goes below 0. Unless you need
 the raw weights, use `ScoreItem` and `GetGain`: they apply these rules, random
