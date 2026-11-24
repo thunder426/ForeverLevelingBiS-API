@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **2**
+Current version: **3**
 
 ## Getting started
 
@@ -93,6 +93,7 @@ those are the weights you get. Otherwise you get the addon's own weights.
 | `source` | `"model"` (the addon's leveling model), `"placeholder"` (rough starting weights for a spec the model doesn't cover yet; none today), or the name of the player's profile |
 | `profile` | `true` when the weights are a player's profile |
 | `fromLevel`, `toLevel` | the level range these weights cover; they change at other levels |
+| `hitCaps` | only where hit counts against caps (level 60): `{ { kind = "melee", cap = 8 }, { kind = "spell", cap = 17 } }`, the caps in the order the spec reaches them. `hitPct` is the weight of +1% hit up to the first, `hitPctOver` from the first to the second (with one cap: past it), 0 past the second |
 
 ### GetStatKeys() *(v2)*
 
@@ -112,6 +113,31 @@ stats, without a random suffix).
 It returns `nil` for an item that isn't gear. The second result is `true` when
 the score is missing because the item hasn't loaded yet. Ask again on
 `GET_ITEM_INFO_RECEIVED`, or when `OnChanged` fires.
+
+### GetHit() *(v3)*
+
+Returns the player's own hit against each cap their main spec runs into, or
+`nil` where hit doesn't count against caps (below level 60, healers):
+`{ { kind = "melee", hit = 6, cap = 8 }, { kind = "spell", hit = 6, cap = 17 } }`.
+
+`hit` is total hit in %: worn gear (Forever's gear hit counts for melee, ranged
+and spells alike), the hit of item sets worn, talents, racials and enchants,
+not buffs. Kinds: `melee` (special attacks), `white` (a dual wielder's white
+swings), `ranged`, `spell`. Caps are against a raid boss: melee and ranged 8%,
+spells 17%, dual-wield white swings 27%.
+
+`ScoreItem` and `GetGain` already price hit this way: an item's hit counts on
+top of the hit the player has without the item it replaces.
+
+### GetDefense() *(v3)*
+
+Returns the player's defense skill against the raid-boss crit cap, for a tank
+main spec (Protection warrior or paladin, bear druid) where caps count (as
+`GetHit`), else `nil`: `{ defense = 352, cap = 440 }`.
+
+`defense` is base defense (5 per level), worn gear, the bonuses of item sets
+worn, Anticipation and enchants, not buffs. At 440 a raid boss can't land a
+critical strike. Scores don't price defense against this cap.
 
 ### GetGain(link) *(v2)*
 
@@ -174,6 +200,7 @@ Most weights are per point of the stat.
 | `speed`, `ohSpeed`, `rangedSpeed` | per 0.1 s that the weapon is slower than the reference speed |
 | `speedRef`, `ohSpeedRef`, `rangedSpeedRef` | the reference speeds, in seconds; when missing: two-handers 3.3, ranged 2.8, others 2.4 |
 | `critPct`, `hitPct`, `expPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings. `expPct` is expertise (1% less dodged and parried); until 1.3.1 it was `exprtng`, per point of rating |
+| `hitPctOver` | per 1% of hit past the first hit cap (see `info.hitCaps` in GetWeights); missing means 0 |
 
 A weapon's DPS and speed score together never goes below 0. Unless you need
 the raw weights, use `ScoreItem` and `GetGain`: they apply these rules, random
@@ -187,6 +214,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **3**: GetHit, GetDefense; GetWeights also gives `hitPctOver` and `info.hitCaps`, and ScoreItem and GetGain price hit against the caps at level 60
 - **2**: GetSpec, GetSpecs, GetWeights, GetStatKeys, ScoreItem, GetGain
 - **1**: IsUpgrade, OnChanged
 
