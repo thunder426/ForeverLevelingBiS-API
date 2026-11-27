@@ -162,7 +162,7 @@ time, the one the player picked.
 |---|---|
 | `twohand` | a two-handed weapon |
 | `dualwield` | a one-handed weapon in each hand |
-| `shield` | a one-handed weapon and a shield |
+| `shield` | a one-handed weapon and a shield, or a held off-hand item (Protection takes a shield only unless the player ticks Held in the Weapons box; Enhancement both) |
 | `held` | a one-handed weapon and an off-hand item (a shield counts too) |
 | `onehand` | a lone one-handed weapon, when none of the spec's setups takes one (Retribution, or Arms before Dual Wield) |
 
@@ -180,7 +180,7 @@ class can wield one, are left out of `GetSpec`'s answer.
 | PRIEST, MAGE, WARLOCK, DRUID | every spec: twohand, held |
 
 Only Enhancement has different weights per setup: Windfury Weapon with a
-two-hander, Flametongue Weapon with a shield. For every other spec, and for a
+two-hander, Flametongue Weapon with a one-hander and a shield or off-hand item. For every other spec, and for a
 setup the spec doesn't have, `GetWeights` returns the spec's default weights.
 
 ## Stat keys
