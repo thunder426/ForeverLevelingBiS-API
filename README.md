@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **3**
+Current version: **4**
 
 ## Getting started
 
@@ -20,9 +20,9 @@ Check that the API is there and new enough before you call it:
 
 ```lua
 local FLB = ForeverLevelingBiS_API
-if FLB and (FLB.version or 1) >= 2 then
+if FLB and (FLB.version or 1) >= 4 then
     local gain, loading = FLB.GetGain(itemLink)
-    if gain and gain > 0 then
+    if gain and gain >= FLB.UPGRADE_GAIN then
         -- an upgrade for the player's main spec
     end
 end
@@ -38,12 +38,23 @@ so you can keep or change it.
 
 Returns `true` when the item gets the addon's green bag arrow: an upgrade for
 the player's main spec. It returns `false` while the player has **Bag upgrades**
-turned off in Settings, and while the item is still loading.
+turned off in Settings, and while the item is still loading. It answers for the
+main spec only; for the off specs, use `GetGain` with a line (see
+[Spec lines](#spec-lines)).
+
+### UPGRADE_GAIN *(v4)*
+
+A number, not a function: the least gain the addon shows as an upgrade, with
+the green bag arrow and the green tooltip box. Today it is `0.05`. Compare
+`GetGain`'s answers with it to match the arrows.
 
 ### OnChanged(func) *(v1)*
 
 Calls `func()` whenever the answers may have changed: gear, level, spec, weapon
 setup, stat weights or item data loading. Use it to refresh what you show.
+Since v4 it also fires when any spec line changes (one added, removed or edited
+in Settings, a talent set linked, a talent swap), and on bag changes while an
+off spec line is compared with what the player carries.
 
 ### GetSpec() *(v2)*
 
@@ -100,10 +111,11 @@ those are the weights you get. Otherwise you get the addon's own weights.
 Returns every weight key with its label in the game's language:
 `{ { key = "str", label = "Strength" }, ... }`.
 
-### ScoreItem(link, offHand) *(v2)*
+### ScoreItem(link, offHand, line) *(v2; `line` v4)*
 
 Returns the item's score for the player's main spec, the same score its
-tooltip uses. The score counts the item's stats (random suffix included),
+tooltip uses. With `line`, the score for that spec line instead (see
+[Spec lines](#spec-lines)). The score counts the item's stats (random suffix included),
 weapon DPS and speed, and racial weapon bonuses. With `offHand` true, a weapon
 is scored as an off-hand weapon.
 
@@ -139,19 +151,68 @@ main spec (Protection warrior or paladin, bear druid) where caps count (as
 worn, Anticipation and enchants, not buffs. At 440 a raid boss can't land a
 critical strike. Scores don't price defense against this cap.
 
-### GetGain(link) *(v2)*
+### GetGain(link, line, opts) *(v2; `line` and `opts` v4)*
 
 Returns what the item gains the player's main spec over the gear it's compared
-with, the same as the green or red number on its tooltip. By default, the
-item is compared with what the player wears.
+with, the same as the green or red number on its tooltip. By default, the main
+spec is compared with what the player wears; the player can pick one of their
+equipment sets instead. With `line`, the gain for that spec line instead (see
+[Spec lines](#spec-lines)).
 
-- `0` for an item the player wears
+- `0` for an item in that gear
 - `nil` when the player can't wear it now, it isn't gear, or it is lighter
   armor while the player has **Armor type: Class type** set
 - the second result is `true` when that can't be told yet (the item, or the
   worn gear, is still loading)
 
-The **Bag upgrades** switch doesn't affect it.
+`opts` is an optional table:
+
+| Field | Meaning |
+|---|---|
+| `carried` | `true` when the link is an item in the player's bags or bank, as for a bag addon's buttons. A copy that's in the gear compared with (an off spec's best bag items, an equipment set) then counts as that copy, and gains `0`. Without it, the link is judged as a new copy, as for a quest reward, a loot roll or an auction |
+| `later` | `true` for the gain of gear the player can wear only at a higher level (the addon's blue bag arrow), over what they're compared with now. It is `nil` for gear they can wear now, so ask without `later` first |
+
+The **Bag upgrades** switch doesn't affect it. The addon's own bag arrows ask
+with `carried`.
+
+## Spec lines
+
+Item tooltips score every spec line the player set up in Settings: the main
+spec, then up to three off specs. Each line is a spec with its own weapon
+setup, stat weights (a profile of the player's, or the defaults) and gear it is
+compared with. A player can have two lines of one spec, with other setups or
+weights.
+
+### GetSpecLines() *(v4)*
+
+Returns the player's spec lines, numbered as `ScoreItem` and `GetGain` take
+them: line 1 is the main spec, then the off specs. An off spec that Settings
+greys out (the same as an earlier line) has no number.
+
+```lua
+{
+    { spec = "fury", setup = "dualwield", weights = "model", compare = "worn", talents = 1, label = "..." },
+    { spec = "protection", setup = "shield", weights = "My tank", compare = "bags", label = "..." },
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `spec`, `setup` | the line's spec and weapon setup, as `GetSpec` gives them |
+| `weights` | the name of the player's weight profile, or the addon's `source` (as `info.source` in `GetWeights`) |
+| `compare` | what the line is compared with: `"worn"`, `"bags"` (the best of what the player wears and carries, an off spec's default) or `"set"` (one of their equipment sets) |
+| `talents` | the talent set linked to the line, `1` (Primary) or `2` (Secondary); `nil` for none |
+| `label` | the line's label as tooltips show it, with icon and class color: display text that can change from version to version |
+
+Line numbers aren't fixed. They change when the player edits their lines in
+Settings, and when a talent swap makes the line linked to the active set the
+main spec (the old main spec takes its place). Call `GetSpecLines` again when
+`OnChanged` fires. A line number that doesn't exist (any value but `nil`, `1`
+or an existing line's number) returns `nil` from `ScoreItem` and `GetGain`.
+
+Tooltips leave out lines that have nothing to say about an item (all of them
+for an item the main spec can't wear). `GetGain` answers for any line you ask
+for: `nil` when that line can't use the item.
 
 ## Weapon setups
 
@@ -214,6 +275,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **4**: GetSpecLines, UPGRADE_GAIN; ScoreItem and GetGain take a spec line, GetGain the `carried` and `later` options; OnChanged fires when spec lines change
 - **3**: GetHit, GetDefense; GetWeights also gives `hitPctOver` and `info.hitCaps`, and ScoreItem and GetGain price hit against the caps at level 60
 - **2**: GetSpec, GetSpecs, GetWeights, GetStatKeys, ScoreItem, GetGain
 - **1**: IsUpgrade, OnChanged
