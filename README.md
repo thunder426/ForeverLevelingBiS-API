@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **4**
+Current version: **5**
 
 ## Getting started
 
@@ -54,7 +54,20 @@ Calls `func()` whenever the answers may have changed: gear, level, spec, weapon
 setup, stat weights or item data loading. Use it to refresh what you show.
 Since v4 it also fires when any spec line changes (one added, removed or edited
 in Settings, a talent set linked, a talent swap), and on bag changes while an
-off spec line is compared with what the player carries.
+off spec line is compared with what the player carries. It fires too when the
+player flips one of the bag switches (`GetBagSettings`), and since v5 when a
+line's icon changes.
+
+### GetBagSettings() *(v5)*
+
+Returns the player's bag switches in Settings, for an addon that draws upgrade
+arrows of its own (for the off specs, say) and should show them when the
+addon's own arrows would show: `{ arrows = true, later = false }`.
+
+| Field | Meaning |
+|---|---|
+| `arrows` | **Bag upgrades** is on: the green arrow on bag items that are upgrades |
+| `later` | **Higher-level gear** is on: the blue arrow on gear the player can wear only later (`GetGain` with `later`). Always `false` while `arrows` is off, as the switch is greyed out then |
 
 ### GetSpec() *(v2)*
 
@@ -191,8 +204,8 @@ greys out (the same as an earlier line) has no number.
 
 ```lua
 {
-    { spec = "fury", setup = "dualwield", weights = "model", compare = "worn", talents = 1, label = "..." },
-    { spec = "protection", setup = "shield", weights = "My tank", compare = "bags", label = "..." },
+    { spec = "fury", setup = "dualwield", weights = "model", compare = "worn", talents = 1, label = "...", icon = "Interface\\Icons\\Ability_Warrior_InnerRage" },
+    { spec = "protection", setup = "shield", weights = "My tank", compare = "bags", label = "...", icon = 133730 },
 }
 ```
 
@@ -203,6 +216,7 @@ greys out (the same as an earlier line) has no number.
 | `compare` | what the line is compared with: `"worn"`, `"bags"` (the best of what the player wears and carries, an off spec's default) or `"set"` (one of their equipment sets) |
 | `talents` | the talent set linked to the line, `1` (Primary) or `2` (Secondary); `nil` for none |
 | `label` | the line's label as tooltips show it, with icon and class color: display text that can change from version to version |
+| `icon` | *(v5)* the texture of the line's icon, the one its tooltip row shows: the icon of the player's weight profile, else the spec's. A file ID or a texture path; pass it to `SetTexture` as it is |
 
 Line numbers aren't fixed. They change when the player edits their lines in
 Settings, and when a talent swap makes the line linked to the active set the
@@ -275,6 +289,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **5**: GetBagSettings; GetSpecLines' lines have an `icon`
 - **4**: GetSpecLines, UPGRADE_GAIN; ScoreItem and GetGain take a spec line, GetGain the `carried` and `later` options; OnChanged fires when spec lines change
 - **3**: GetHit, GetDefense; GetWeights also gives `hitPctOver` and `info.hitCaps`, and ScoreItem and GetGain price hit against the caps at level 60
 - **2**: GetSpec, GetSpecs, GetWeights, GetStatKeys, ScoreItem, GetGain
