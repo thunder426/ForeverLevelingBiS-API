@@ -276,6 +276,7 @@ Most weights are per point of the stat.
 | `speedRef`, `ohSpeedRef`, `rangedSpeedRef` | the reference speeds, in seconds; when missing: two-handers 3.3, ranged 2.8, others 2.4 |
 | `critPct`, `hitPct`, `expPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings. `expPct` is expertise (1% less dodged and parried); until 1.3.1 it was `exprtng`, per point of rating |
 | `hitPctOver` | per 1% of hit past the first hit cap (see `info.hitCaps` in GetWeights); missing means 0 |
+| `hastePct` | per 1% haste (swings, shots and casts). No gear has haste; enchants do (Minor Haste, a counterweight). Through 1.14.1 it was `hastertng`, per point of rating |
 
 A weapon's DPS and speed score together never goes below 0. Unless you need
 the raw weights, use `ScoreItem` and `GetGain`: they apply these rules, random
