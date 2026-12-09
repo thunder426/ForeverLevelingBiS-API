@@ -174,7 +174,7 @@ equipment sets instead. With `line`, the gain for that spec line instead (see
 
 - `0` for an item in that gear
 - `nil` when the player can't wear it now, it isn't gear, or it is lighter
-  armor while the player has **Armor type: Class type** set
+  armor the player's armor filter leaves out (Class armor, or the armor types unticked in its list)
 - the second result is `true` when that can't be told yet (the item, or the
   worn gear, is still loading)
 
