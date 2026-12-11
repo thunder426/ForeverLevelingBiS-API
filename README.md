@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **5**
+Current version: **6**
 
 ## Getting started
 
@@ -55,8 +55,10 @@ setup, stat weights or item data loading. Use it to refresh what you show.
 Since v4 it also fires when any spec line changes (one added, removed or edited
 in Settings, a talent set linked, a talent swap), and on bag changes while an
 off spec line is compared with what the player carries. It fires too when the
-player flips one of the bag switches (`GetBagSettings`), and since v5 when a
-line's icon changes.
+player flips one of the bag switches (`GetBagSettings`), since v5 when a
+line's icon changes, and since v6 when the player picks another Arrow size.
+Wish list changes have a listener of their own (`OnWishListChanged`), so that
+starring an item doesn't make bag addons redraw.
 
 ### GetBagSettings() *(v5)*
 
@@ -68,6 +70,18 @@ addon's own arrows would show: `{ arrows = true, later = false }`.
 |---|---|
 | `arrows` | **Bag upgrades** is on: the green arrow on bag items that are upgrades |
 | `later` | **Higher-level gear** is on: the blue arrow on gear the player can wear only later (`GetGain` with `later`). Always `false` while `arrows` is off, as the switch is greyed out then |
+| `sixty` | *(v6)* **Level 60** is on: the gold arrow on gear that isn't an upgrade now but is one at level 60. Always `false` while `arrows` is off |
+| `size` | *(v6)* the **Arrow size** the player picked: `1`, `1.1` or `1.2` times the normal size. The arrow grows from the slot's top right corner |
+
+### GetBagArrow(link) *(v6)*
+
+Returns the arrow the addon draws on the item in the player's bags, so your
+own arrows can step aside: `"now"` (green, an upgrade for the main spec now),
+`"later"` (blue, gear they can wear only later), `"sixty"` (gold, an upgrade at
+level 60) or `nil` (no arrow). It judges `link` as an item the player carries
+(as `GetGain` with `carried`). It is `nil` while **Bag upgrades** is off, and
+while the item or the worn gear is still loading: ask again when `OnChanged`
+fires.
 
 ### GetSpec() *(v2)*
 
@@ -188,6 +202,107 @@ equipment sets instead. With `line`, the gain for that spec line instead (see
 The **Bag upgrades** switch doesn't affect it. The addon's own bag arrows ask
 with `carried`.
 
+### GetSources(item) *(v6)*
+
+Returns where an item comes from, as its tooltip's source box lists it for
+the player's faction: a list of sources, or `nil` for an item that isn't in
+the addon's data. `item` is an item ID or link.
+
+```lua
+{
+    { type = "quest", id = 378, name = "The Fury Runs Deep", zoneId = 717, level = 27, reqLevel = 22, side = 1 },
+    { type = "drop", npc = "Rhahk'Zor", npcId = 644, zoneId = 1581, zone = "The Deadmines", pct = 5.0 },
+}
+```
+
+| `type` | Fields |
+|---|---|
+| `quest` | `id` (the quest ID), `name`, `zoneId`, `level`, `reqLevel`, `minLevel`, `reqRace`, `reqClass` (race and class masks) |
+| `drop` | `npc`, `npcId`, `zoneId`, `zone` (the dungeon or raid), `pct` (drop chance in %), `boe`, `raid` |
+| `boe` | a Bind on Equip drop, from the Auction House: `dungeon` with its `zone` and `zoneId`, else a world drop |
+| `vendor` | `npc`, `npcId`, `zoneId`, `x`, `y` (map coordinates in %), `price` (in copper), `repFaction`, `repStanding` (the reputation it needs: faction ID and standing, 5 = Friendly ... 8 = Exalted) |
+| `crafted` | `spellId` (the recipe), `profession`, `skill` (the skill it needs), `bop` (the crafter keeps it) |
+
+Every source can have `side`: `1` Alliance, `2` Horde, `3` both. Names are the
+English ones from the addon's data; use the IDs to show names in the
+player's language. Fields can be missing, and new fields and types can
+appear: ignore the ones you don't know.
+
+### GetEnchantScore(classFile, spec, level, setup, spellID, offHand) *(v6)*
+
+Returns the score of the enchant that `spellID` puts on gear, in the same
+units as `ScoreItem`, so it adds to an item's score. With `offHand` true, a
+weapon enchant's score in the off hand.
+
+`spellID` is the spell that puts the enchant on: an enchanter's recipe, such
+as `20034` (Enchant Weapon - Crusader), or the spell an item casts on gear,
+such as an armor kit's.
+
+The first four arguments are `GetWeights`' and default the same way, so you
+can ask for any class, spec and level, not only the player's. For an enchant
+with plain stats, the score is those stats scored with those weights. For one
+with an effect (a proc such as Crusader or Fiery Weapon, a heal), it is the
+value the addon measured, with its below-60 bands and caps. Weapon damage is
+priced at the hand's reference speed (`speedRef` in `GetWeights`).
+
+It returns `0` when the spec gets nothing from it, and `nil` for a spell the
+addon doesn't know, a two-handed enchant in the off hand, or an effect it
+can't price. The Enchants view's level rule (Enchanting skill / 5) doesn't
+apply: the score is what the enchant is worth at `level`, whoever puts it on.
+Slaying enchants follow the **Enemy type** the player picked, and a tank's
+enchants follow their Damage / Survival slider.
+
+### GetTotals(line) *(v6)*
+
+Returns the window's two Total rows for the player's main spec, or with
+`line` for that spec line: `{ worn = 412.3, best = 430.1 }`.
+
+| Field | Meaning |
+|---|---|
+| `worn` | My gear's Total: what the player wears, scored for the line |
+| `best` | the Best in slot list's Total, or `nil` when the list has none |
+
+`worn / best` is how close the player is to their best gear: "96% of their
+BiS". At level 60 the gear is scored as one set (set bonuses, hit priced once
+against the caps); below it, item by item. Both count enchants while the
+player has them counted (the switch on the Total row).
+
+The best gear is the player's own Best in slot list: it follows their filters
+(sources, blacklist, armor types, professions, completed quests), so two
+players of one spec can get different totals. It answers for the logged-in
+player only. It ranks the whole list, so call it when `OnChanged` fires, not
+for every item.
+
+## Wish lists
+
+Players star items they want on wish lists: their first list, lists of their
+own and Account lists every character sees. An item leaves the list once the
+player gets it.
+
+### GetWishList() *(v6)*
+
+Returns the open list's items, in the list's order:
+`{ { id = 12345 }, { id = 2263, itemString = "item:2263::::::::::::1:1234" } }`.
+
+| Field | Meaning |
+|---|---|
+| `id` | the item ID |
+| `itemString` | for an item wished with a random suffix ("of the Bear"), the item string with it; `nil` for any |
+| `by` | on an Account list, the name of the character who added it, when it was another character's; it leaves the list when that character gets it |
+
+### GetWishLists() *(v6)*
+
+Returns every list the character sees, its own first:
+`{ { name = "Wish list", open = true, account = false, items = { ... } }, ... }`.
+`items` is as `GetWishList` gives it, and `open` marks the list the player has
+open.
+
+### OnWishListChanged(func) *(v6)*
+
+Calls `func()` after the lists change: an item starred, taken off or got, a
+list made, renamed, deleted or switched to, lines put in another order. Read
+the lists again there.
+
 ## Spec lines
 
 Item tooltips score every spec line the player set up in Settings: the main
@@ -290,6 +405,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **6**: GetBagArrow, GetSources, GetEnchantScore, GetTotals, GetWishList, GetWishLists, OnWishListChanged; GetBagSettings gives `sixty` and `size`; OnChanged fires when the Arrow size changes
 - **5**: GetBagSettings; GetSpecLines' lines have an `icon`
 - **4**: GetSpecLines, UPGRADE_GAIN; ScoreItem and GetGain take a spec line, GetGain the `carried` and `later` options; OnChanged fires when spec lines change
 - **3**: GetHit, GetDefense; GetWeights also gives `hitPctOver` and `info.hitCaps`, and ScoreItem and GetGain price hit against the caps at level 60
