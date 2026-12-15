@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **6**
+Current version: **7**
 
 ## Getting started
 
@@ -95,19 +95,59 @@ spec the addon scores for.
 
 ### GetSpecs(classFile) *(v2)*
 
-Returns the class's spec keys in talent-tab order:
+Returns the class's spec keys in talent-tab order, with the end-game builds
+(see `GetBuild`) after the spec they belong to:
 
 | Class | Specs |
 |---|---|
 | WARRIOR | arms, fury, protection |
-| PALADIN | holy, protection, retribution |
-| HUNTER | beastmastery, marksmanship, survival (ranged), survivalmelee |
-| ROGUE | assassination, combat, subtlety |
+| PALADIN | holy, protection, retribution, shockadin *(build)* |
+| HUNTER | beastmastery, marksmanship, survival (ranged), survivalweave *(build)*, survivalmelee |
+| ROGUE | assassination, combat, combatvenom *(build)*, subtlety |
 | PRIEST | discipline, holy, shadow |
 | SHAMAN | elemental, enhancement, restoration |
-| MAGE | arcane, fire, frost |
-| WARLOCK | affliction, demonology, destruction |
+| MAGE | arcane, arcanefire *(build)*, fire, frost |
+| WARLOCK | affliction, demonology, firebrand *(build)*, destruction |
 | DRUID | balance, feral (cat), bear, restoration |
+
+### GetBuild(classFile, spec) *(v7)*
+
+Returns `{ parent = "retribution", fromLevel = 30 }` for an end-game build, a
+way of playing a spec with weights of its own: Shockadin (Holy Shock in a
+Retribution paladin's kit) from level 30, Melee Weave (a Survival hunter
+weaving melee into Auto Shot), Combat Venom (a Combat rogue with Venom and
+Vile Poisons), Arcane Fire (an Arcane mage with Ignite and Pyroblast) and Fire
+Brand (a Demonology warlock keeping Demonic Brand up with fire spells) at 60.
+`nil` for a spec. `fromLevel` is where the addon lists the build; a build
+picked stays the build at every level (`GetSpec` gives it), and one from 60
+scores with its level 60 weights below 60 too.
+
+### GetBuildCard(classFile, spec, level, setup) *(v7)*
+
+Returns the build card the addon shows for a spec or build (the sign in the
+Talent spec box): its talents at `level`. The arguments are
+`GetWeights`' and default the same way. Fury's `twohand` setup has a card of
+its own.
+
+```lua
+{
+    source = "wowsims", preset = "Holy Shock 23/28", talentString = "05025210220121--0523310120130133",
+    points = { 23, 0, 28 },
+    talents = { { tree = 1, spellID = 20262, rank = 5 }, { tree = 1, spellID = 1310899, rank = 2 }, ... },
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `source` | `"wowsims"` at level 60 (the wowsims preset the level 60 weights were measured on), `"leveling"` below it (the addon's leveling talent order up to `level`, one point a level from 10) |
+| `preset`, `talentString` | at 60: the wowsims preset's name and its talent string (each tree's ranks in the talent window's order, trees split by `-`) |
+| `name` | at 60, for some specs: the build's name as the addon shows it after the spec's, in the player's language (`"Shadow Brand"` for Demonology, `"Mutilate"` for Assassination); `nil` for the others and below 60 |
+| `points` | the points in each talent tree |
+| `talents` | the talents taken: tree (1 to 3, talent-tab order), the spell ID of the talent's first rank, and its rank |
+| `nextTalent` | below 60: the next point's talent, `{ tree, spellID, level }` |
+
+`nil` when there is no card at that level: a healer below 60 and a build
+below its `fromLevel` have none.
 
 ### GetWeights(classFile, spec, level, setup) *(v2)*
 
@@ -363,14 +403,16 @@ class can wield one, are left out of `GetSpec`'s answer.
 | Class | Setups |
 |---|---|
 | WARRIOR | arms: twohand, dualwield · fury: dualwield, twohand · protection: shield |
-| PALADIN | holy: held, twohand · protection: shield · retribution: twohand |
-| HUNTER | every spec: twohand, dualwield |
+| PALADIN | holy: held, twohand · protection: shield · retribution, shockadin: twohand |
+| HUNTER | every spec: twohand, dualwield · survivalweave: twohand |
 | ROGUE | every spec: dualwield |
 | SHAMAN | elemental, restoration: held, twohand · enhancement: twohand, shield |
 | PRIEST, MAGE, WARLOCK, DRUID | every spec: twohand, held |
 
-Only Enhancement has different weights per setup: Windfury Weapon with a
-two-hander, Flametongue Weapon with a one-hander and a shield or off-hand item. For every other spec, and for a
+Enhancement has different weights per setup: Windfury Weapon with a
+two-hander, Flametongue Weapon with a one-hander and a shield or off-hand item.
+Since v7 Fury does too: `twohand` has weights of its own (wowsims' Fury 2H at
+60), apart from `dualwield`'s. For every other spec, and for a
 setup the spec doesn't have, `GetWeights` returns the spec's default weights.
 
 ## Stat keys
@@ -405,6 +447,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **7**: GetBuild, GetBuildCard; GetSpecs lists the builds
 - **6**: GetBagArrow, GetSources, GetEnchantScore, GetTotals, GetWishList, GetWishLists, OnWishListChanged; GetBagSettings gives `sixty` and `size`; OnChanged fires when the Arrow size changes
 - **5**: GetBagSettings; GetSpecLines' lines have an `icon`
 - **4**: GetSpecLines, UPGRADE_GAIN; ScoreItem and GetGain take a spec line, GetGain the `carried` and `later` options; OnChanged fires when spec lines change
