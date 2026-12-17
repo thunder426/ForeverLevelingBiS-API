@@ -5,7 +5,7 @@ scores through the global table `ForeverLevelingBiS_API`. Bag addons, leveling
 guides and gear tools can show the same numbers as its tooltips, for the spec
 and weights the player picked in the addon.
 
-Current version: **7**
+Current version: **8**
 
 ## Getting started
 
@@ -171,7 +171,8 @@ those are the weights you get. Otherwise you get the addon's own weights.
 | `source` | `"model"` (the addon's leveling model), `"placeholder"` (rough starting weights for a spec the model doesn't cover yet; none today), or the name of the player's profile |
 | `profile` | `true` when the weights are a player's profile |
 | `fromLevel`, `toLevel` | the level range these weights cover; they change at other levels |
-| `hitCaps` | only where hit counts against caps (level 60): `{ { kind = "melee", cap = 8 }, { kind = "spell", cap = 17 } }`, the caps in the order the spec reaches them. `hitPct` is the weight of +1% hit up to the first, `hitPctOver` from the first to the second (with one cap: past it), 0 past the second |
+| `hitCaps` | only where hit counts against caps (level 60): `{ { kind = "melee", cap = 8 }, { kind = "spell", cap = 17 } }`, the caps in the order the spec reaches them. `hitPct` is the weight of +1% hit up to the first, `hitPctOver` from the first to the second (with one cap: past it), 0 past the second. A cap the player typed in place of the addon's is given as typed |
+| `expertiseCaps` *(v8)* | the same for expertise: `{ { kind = "dodge", cap = 6.5 } }`, for a tank `{ { kind = "dodge", cap = 6.5 }, { kind = "parry", cap = 14 } }`. `expPct` is the weight up to the first, `expPctOver` past it, up to a tank's second |
 
 ### GetStatKeys() *(v2)*
 
@@ -207,6 +208,17 @@ spells 17%, dual-wield white swings 27%.
 
 `ScoreItem` and `GetGain` already price hit this way: an item's hit counts on
 top of the hit the player has without the item it replaces.
+
+### GetExpertise() *(v8)*
+
+Returns the player's own expertise against the caps their main spec runs into,
+or `nil` where it doesn't count against caps (as `GetHit`; casters too):
+`{ expertise = 3.2, talents = 2, caps = { { kind = "dodge", cap = 6.5 } } }`.
+
+`expertise` is in %: worn gear, the bonuses of item sets worn and talents
+(`talents`: their part), not buffs. At 6.5% a raid boss dodges nothing
+(`dodge`); a tank's second cap is 14%, where it parries nothing from the front
+(`parry`). `ScoreItem` and `GetGain` price expertise against them as they do hit.
 
 ### GetDefense() *(v3)*
 
@@ -432,7 +444,9 @@ Most weights are per point of the stat.
 | `speed`, `ohSpeed`, `rangedSpeed` | per 0.1 s that the weapon is slower than the reference speed |
 | `speedRef`, `ohSpeedRef`, `rangedSpeedRef` | the reference speeds, in seconds; when missing: two-handers 3.3, ranged 2.8, others 2.4 |
 | `critPct`, `hitPct`, `expPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings. `expPct` is expertise (1% less dodged and parried); until 1.3.1 it was `exprtng`, per point of rating |
+| `physCritPct`, `spellCritPct` | stats of items and set bonuses only: crit with melee and ranged attacks alone (Blackhand's Breadth), with spells alone (Eye of the Beast). No weight of their own: `ScoreItem` and `GetGain` price each at the spec's share of `critPct` |
 | `hitPctOver` | per 1% of hit past the first hit cap (see `info.hitCaps` in GetWeights); missing means 0 |
+| `expPctOver` | per 1% of expertise past the first cap (see `info.expertiseCaps` in GetWeights); missing means 0 |
 | `hastePct` | per 1% haste (swings, shots and casts). No gear has haste; enchants do (Minor Haste, a counterweight). Through 1.14.1 it was `hastertng`, per point of rating |
 
 A weapon's DPS and speed score together never goes below 0. Unless you need
@@ -447,6 +461,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **8**: GetExpertise; GetWeights also gives `expPctOver` and `info.expertiseCaps`, and ScoreItem and GetGain price expertise against the caps at level 60; `info.hitCaps` gives the caps the player typed
 - **7**: GetBuild, GetBuildCard; GetSpecs lists the builds
 - **6**: GetBagArrow, GetSources, GetEnchantScore, GetTotals, GetWishList, GetWishLists, OnWishListChanged; GetBagSettings gives `sixty` and `size`; OnChanged fires when the Arrow size changes
 - **5**: GetBagSettings; GetSpecLines' lines have an `icon`
