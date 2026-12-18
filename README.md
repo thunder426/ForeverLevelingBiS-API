@@ -103,10 +103,10 @@ Returns the class's spec keys in talent-tab order, with the end-game builds
 | WARRIOR | arms, fury, protection |
 | PALADIN | holy, protection, retribution, shockadin *(build)* |
 | HUNTER | beastmastery, marksmanship, survival (ranged), survivalweave *(build)*, survivalmelee |
-| ROGUE | assassination, combat, combatvenom *(build)*, subtlety |
+| ROGUE | assassination, combat, combatvenom *(build)*, subtlety, hemosealfate *(build)* |
 | PRIEST | discipline, holy, shadow |
 | SHAMAN | elemental, enhancement, restoration |
-| MAGE | arcane, arcanefire *(build)*, fire, frost |
+| MAGE | arcane, arcanefire *(build)*, fire, frostfire *(build)*, frost |
 | WARLOCK | affliction, demonology, firebrand *(build)*, destruction |
 | DRUID | balance, feral (cat), bear, restoration |
 
@@ -116,8 +116,10 @@ Returns `{ parent = "retribution", fromLevel = 30 }` for an end-game build, a
 way of playing a spec with weights of its own: Shockadin (Holy Shock in a
 Retribution paladin's kit) from level 30, Melee Weave (a Survival hunter
 weaving melee into Auto Shot), Combat Venom (a Combat rogue with Venom and
-Vile Poisons), Arcane Fire (an Arcane mage with Ignite and Pyroblast) and Fire
-Brand (a Demonology warlock keeping Demonic Brand up with fire spells) at 60.
+Vile Poisons), Hemo Seal Fate (a Subtlety rogue with Seal Fate in place of
+Death Mark), Arcane Fire (an Arcane mage with Ignite and Pyroblast), Frostfire
+(a Fire mage casting Frostfire Bolt) and Fire Brand (a Demonology warlock
+keeping Demonic Brand up with fire spells) at 60.
 `nil` for a spec. `fromLevel` is where the addon lists the build; a build
 picked stays the build at every level (`GetSpec` gives it), and one from 60
 scores with its level 60 weights below 60 too.
