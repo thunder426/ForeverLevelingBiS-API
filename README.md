@@ -100,15 +100,17 @@ Returns the class's spec keys in talent-tab order, with the end-game builds
 
 | Class | Specs |
 |---|---|
-| WARRIOR | arms, fury, protection |
-| PALADIN | holy, protection, retribution, shockadin *(build)* |
-| HUNTER | beastmastery, marksmanship, survival (ranged), survivalweave *(build)*, survivalmelee |
-| ROGUE | assassination, combat, combatvenom *(build)*, subtlety, hemosealfate *(build)* |
-| PRIEST | discipline, holy, shadow |
-| SHAMAN | elemental, enhancement, restoration |
-| MAGE | arcane, arcanefire *(build)*, fire, frostfire *(build)*, frost |
-| WARLOCK | affliction, demonology, firebrand *(build)*, destruction |
-| DRUID | balance, feral (cat), bear, restoration |
+| WARRIOR | arms, armspvp, fury, furypvp, protection, protectionpvp |
+| PALADIN | holy, holypvp, protection, protectionpvp, retribution, shockadin *(build)*, retributionpvp |
+| HUNTER | beastmastery, beastmasterypvp, marksmanship, marksmanshippvp, survival (ranged), survivalweave *(build)*, survivalpvp, survivalmelee |
+| ROGUE | assassination, assassinationpvp, combat, combatvenom *(build)*, combatpvp, subtlety, hemosealfate *(build)*, subtletypvp |
+| PRIEST | discipline, disciplinepvp, holy, holypvp, shadow, shadowpvp |
+| SHAMAN | elemental, elementalpvp, enhancement, enhancementpvp, restoration, restorationpvp |
+| MAGE | arcane, arcanefire *(build)*, arcanepvp, fire, frostfire *(build)*, firepvp, frost, frostpvp |
+| WARLOCK | affliction, afflictionpvp, demonology, firebrand *(build)*, demonologypvp, destruction, destructionpvp |
+| DRUID | balance, balancepvp, feral (cat), feralpvp, bear, restoration, restorationpvp |
+
+*(v9)* Each `…pvp` key is its spec's PvP build (see `GetBuild`).
 
 ### GetBuild(classFile, spec) *(v7)*
 
@@ -123,6 +125,18 @@ keeping Demonic Brand up with fire spells) at 60.
 `nil` for a spec. `fromLevel` is where the addon lists the build; a build
 picked stays the build at every level (`GetSpec` gives it), and one from 60
 scores with its level 60 weights below 60 too.
+
+*(v9)* Every spec but Bear and Melee Survival has a PvP build from 60
+(`frostpvp`, "Frost PvP"), with `pvp = true`: the talents the spec's top PvP
+players run most, on the spec's level 60 weights with the hit those talents
+give, priced at the PvP hit caps unless caps are typed, and Stamina and armor
+on top. That Stamina and armor follow the player's Damage / Survival slider
+(Healing / Survival for a healer), from 50%. A tank's adds none: it has its
+spec's weights with that slider starting at 65% Damage, not the spec's 55%.
+Beast Mastery and Marksmanship PvP weigh a bow's speed (`rangedSpeed` and its
+curve) from short fights, a PvP fight's burst, not their spec's raid fight.
+Subtlety PvP's main hand takes any weapon type, its weapon weights (`dagger` and
+the speeds') from a fight on its own talents.
 
 ### GetBuildCard(classFile, spec, level, setup) *(v7)*
 
@@ -141,8 +155,8 @@ its own.
 
 | Field | Meaning |
 |---|---|
-| `source` | `"wowsims"` at level 60 (the wowsims preset the level 60 weights were measured on), `"leveling"` below it (the addon's leveling talent order up to `level`, one point a level from 10) |
-| `preset`, `talentString` | at 60: the wowsims preset's name and its talent string (each tree's ranks in the talent window's order, trees split by `-`) |
+| `source` | `"wowsims"` at level 60 (the wowsims preset the level 60 weights were measured on), `"pvp"` at 60 for a PvP build *(v9)* (the talents most top PvP players of the spec run), `"leveling"` below it (the addon's leveling talent order up to `level`, one point a level from 10) |
+| `preset`, `talentString` | at 60: the preset's name (`"PvP ladder"` for a PvP build) and its talent string (each tree's ranks in the talent window's order, trees split by `-`) |
 | `name` | at 60, for some specs: the build's name as the addon shows it after the spec's, in the player's language (`"Shadow Brand"` for Demonology, `"Mutilate"` for Assassination); `nil` for the others and below 60 |
 | `points` | the points in each talent tree |
 | `talents` | the talents taken: tree (1 to 3, talent-tab order), the spell ID of the talent's first rank, and its rank |
@@ -445,6 +459,7 @@ Most weights are per point of the stat.
 | `dps`, `ohDps`, `rangedDps` | per point of weapon DPS: main hand, off hand, ranged |
 | `speed`, `ohSpeed`, `rangedSpeed` | per 0.1 s that the weapon is slower than the reference speed |
 | `speedRef`, `ohSpeedRef`, `rangedSpeedRef` | the reference speeds, in seconds; when missing: two-handers 3.3, ranged 2.8, others 2.4 |
+| `speedFastA`, `speedFastB`, `speedFastC`, `speedSlowA`, `speedSlowB`, `speedSlowC` (and the same with `ohSpeed`, `rangedSpeed`) | level 60 only, where present: the speed's score as a curve, the points a weapon 0.4, 0.8 and 1.2 s faster (Fast) or slower (Slow) than the reference speed scores. Between points a straight line, past the last one its slope goes on; on that side they replace `speed` × 10 per second |
 | `critPct`, `hitPct`, `expPct`, `dodgePct`, `parryPct`, `blockPct` | per 1%: Forever gear has percentage stats, not ratings. `expPct` is expertise (1% less dodged and parried); until 1.3.1 it was `exprtng`, per point of rating |
 | `physCritPct`, `spellCritPct` | stats of items and set bonuses only: crit with melee and ranged attacks alone (Blackhand's Breadth), with spells alone (Eye of the Beast). No weight of their own: `ScoreItem` and `GetGain` price each at the spec's share of `critPct` |
 | `hitPctOver` | per 1% of hit past the first hit cap (see `info.hitCaps` in GetWeights); missing means 0 |
@@ -463,6 +478,7 @@ permission (see LICENSE).
 
 ## Versions
 
+- **9**: GetSpecs lists a PvP build for every spec but Bear and Melee Survival (`frostpvp`); GetBuild gives `pvp`; GetBuildCard's `source` is `"pvp"` for them
 - **8**: GetExpertise; GetWeights also gives `expPctOver` and `info.expertiseCaps`, and ScoreItem and GetGain price expertise against the caps at level 60; `info.hitCaps` gives the caps the player typed
 - **7**: GetBuild, GetBuildCard; GetSpecs lists the builds
 - **6**: GetBagArrow, GetSources, GetEnchantScore, GetTotals, GetWishList, GetWishLists, OnWishListChanged; GetBagSettings gives `sixty` and `size`; OnChanged fires when the Arrow size changes
